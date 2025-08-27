@@ -19,7 +19,7 @@ pub fn init() {
   let effect_provider =
     effect.provide(
       context.context_name,
-      parent_provided_context_to_json(ParentProvidedContext("Hello, game", 0)),
+      parent_provided_context_to_json(ParentProvidedContext("Hello, Init", 0)),
     )
   #(Model(counter: 0), effect_provider)
 }
@@ -39,7 +39,7 @@ pub fn update(model: Model, msg: Msg) -> #(Model, Effect(Msg)) {
         effect.provide(
           context.context_name,
           parent_provided_context_to_json(ParentProvidedContext(
-            "Hello, game",
+            "Hello, Joe!",
             new_counter,
           )),
         )
