@@ -54,7 +54,7 @@ pub fn main() -> Nil {
     |> mist.new
     |> mist.port(port)
     |> mist.bind("0.0.0.0")
-    |> mist.start_http
+    |> mist.start
 
   process.sleep_forever()
 }

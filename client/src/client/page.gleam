@@ -19,8 +19,9 @@ pub opaque type Page {
 pub fn init(route: route.Route) -> #(Page, Effect(Msg)) {
   case route {
     route.Index -> #(Index, effect.none())
-    route.Groceries -> groceries.init() |> lift_model(Groceries)
-    route.Flow -> flow.init() |> lift_model(Flow)
+    route.Groceries ->
+      groceries.init() |> lift_model_effect(Groceries, GotGroceriesMsg)
+    route.Flow -> flow.init() |> lift_model_effect(Flow, GotFlowMsg)
     route.NotFound -> #(NotFound, effect.none())
   }
 }
@@ -35,16 +36,31 @@ pub opaque type Msg {
 pub fn update(page: Page, msg: Msg) -> #(Page, Effect(Msg)) {
   case page, msg {
     Groceries(model), GotGroceriesMsg(msg) ->
-      groceries.update(model, msg) |> lift_model(Groceries)
+      groceries.update(model, msg)
+      |> lift_model_effect(Groceries, GotGroceriesMsg)
 
-    Flow(model), GotFlowMsg(msg) -> flow.update(model, msg) |> lift_model(Flow)
+    Flow(model), GotFlowMsg(msg) ->
+      flow.update(model, msg) |> lift_model_effect(Flow, GotFlowMsg)
 
     _, _ -> #(page, effect.none())
   }
 }
 
-fn lift_model(model: model, wrapper: fn(model) -> Page) -> #(Page, Effect(Msg)) {
-  #(wrapper(model), effect.none())
+fn lift_model_effect(
+  model_effect: #(model_type, Effect(msg_effect)),
+  model_wrapper: fn(model_type) -> Page,
+  effect_wrapper: fn(msg_effect) -> Msg,
+) -> #(Page, Effect(Msg)) {
+  let #(tuple_model, tuple_effect) = model_effect
+  #(model_wrapper(tuple_model), effect.map(tuple_effect, effect_wrapper))
+}
+
+fn lift_model(
+  model_effect: #(model, Effect(Msg)),
+  wrapper: fn(model) -> Page,
+) -> #(Page, Effect(Msg)) {
+  let #(model, effect) = model_effect
+  #(wrapper(model), effect)
 }
 
 // --- VIEW --------------------------------------------------------------------

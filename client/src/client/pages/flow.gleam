@@ -1,5 +1,6 @@
 import gleam/int
 import lustre/attribute
+import lustre/effect.{type Effect}
 import lustre/element.{type Element}
 import lustre/element/html
 import lustre/event
@@ -12,8 +13,8 @@ pub opaque type Model {
   Model(nodes: List(Node), edges: List(Edge), next_id: Int)
 }
 
-pub fn init() -> Model {
-  Model(nodes: [], edges: [], next_id: 1)
+pub fn init() -> #(Model, Effect(Msg)) {
+  #(Model(nodes: [], edges: [], next_id: 1), effect.none())
 }
 
 // --- UPDATE ------------------------------------------------------------------
@@ -23,7 +24,7 @@ pub type Msg {
   UserChangedScene(nodes: List(Node), edges: List(Edge))
 }
 
-pub fn update(model: Model, msg: Msg) -> Model {
+pub fn update(model: Model, msg: Msg) -> #(Model, Effect(Msg)) {
   case echo msg {
     UserClickedAdd -> {
       let id = int.to_string(model.next_id)
@@ -33,10 +34,16 @@ pub fn update(model: Model, msg: Msg) -> Model {
           position: flow.Position(0.0, 0.0),
           data: flow.BuiltinNodeData(label: "Node " <> id),
         )
-      Model(..model, nodes: [node, ..model.nodes], next_id: model.next_id + 1)
+      #(
+        Model(..model, nodes: [node, ..model.nodes], next_id: model.next_id + 1),
+        effect.none(),
+      )
     }
 
-    UserChangedScene(nodes:, edges:) -> Model(..model, nodes:, edges:)
+    UserChangedScene(nodes:, edges:) -> #(
+      Model(..model, nodes:, edges:),
+      effect.none(),
+    )
   }
 }
 

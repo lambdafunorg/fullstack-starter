@@ -1,56 +1,49 @@
+import client/components/context_component
 import gleam/int
 import gleam/list
 import lustre/attribute.{class}
+import lustre/effect.{type Effect}
 import lustre/element.{type Element}
 import lustre/element/html.{text}
 import lustre/event
+import shared/context.{ParentProvidedContext, parent_provided_context_to_json}
 
 // --- MODEL -------------------------------------------------------------------
 
 pub opaque type Model {
-  Model(groceries: List(Grocery), input: String, next_id: Int)
-}
-
-pub opaque type Grocery {
-  Grocery(id: Int, title: String, amount: Int)
+  Model(counter: Int)
 }
 
 pub fn init() {
-  Model(groceries: [], input: "", next_id: 1)
+  let assert Ok(_) = context_component.register()
+  let effect_provider =
+    effect.provide(
+      context.context_name,
+      parent_provided_context_to_json(ParentProvidedContext("Hello, game", 0)),
+    )
+  #(Model(counter: 0), effect_provider)
 }
 
 // --- UPDATE ------------------------------------------------------------------
 
 pub opaque type Msg {
-  UserCreatedGrocery
-  UserChangedInput(title: String)
-  UserChangedAmount(id: Int, amount: String)
+
+  UserClickedButton
 }
 
-pub fn update(model: Model, msg: Msg) -> Model {
-  case msg {
-    UserChangedInput(title:) -> Model(..model, input: title)
-    UserCreatedGrocery -> {
-      let grocery = Grocery(id: model.next_id, title: model.input, amount: 1)
-      let groceries = list.append(model.groceries, [grocery])
-      Model(groceries:, input: "", next_id: model.next_id + 1)
-    }
-    UserChangedAmount(id:, amount:) -> {
-      case int.parse(amount) {
-        Ok(amount) -> {
-          let groceries =
-            list.map(model.groceries, fn(grocery) {
-              case grocery.id == id {
-                True -> Grocery(..grocery, amount:)
-                False -> grocery
-              }
-            })
-
-          Model(..model, groceries:)
-        }
-
-        Error(_) -> model
-      }
+pub fn update(model: Model, msg: Msg) -> #(Model, Effect(Msg)) {
+  case echo msg {
+    UserClickedButton -> {
+      let new_counter = model.counter + 1
+      let effect_provider =
+        effect.provide(
+          context.context_name,
+          parent_provided_context_to_json(ParentProvidedContext(
+            "Hello, game",
+            new_counter,
+          )),
+        )
+      #(Model(counter: new_counter), effect_provider)
     }
   }
 }
@@ -58,31 +51,13 @@ pub fn update(model: Model, msg: Msg) -> Model {
 // --- VIEW --------------------------------------------------------------------
 
 pub fn view(model: Model) -> Element(Msg) {
-  html.div([class("max-w-md mx-auto my-8 space-y-8")], [
-    html.h1([class("text-4xl font-bold")], [text("Groceries")]),
-    html.form([event.on_submit(fn(_) { UserCreatedGrocery })], [
-      html.input([
-        class("input input-lg input-primary w-full"),
-        attribute.placeholder("What do you need?"),
-        attribute.value(model.input),
-        event.on_input(UserChangedInput),
-      ]),
-    ]),
-    html.ul([], list.map(model.groceries, view_grocery)),
-  ])
-}
-
-fn view_grocery(grocery: Grocery) -> Element(Msg) {
-  html.li([class("flex items-center")], [
-    text(grocery.title),
-    html.label([class("w-auto input input-sm ml-auto")], [
-      text("Amount"),
-      html.input([
-        class("w-16"),
-        attribute.type_("number"),
-        attribute.value(int.to_string(grocery.amount)),
-        event.on_change(UserChangedAmount(id: grocery.id, amount: _)),
-      ]),
-    ]),
+  html.div([attribute.class("flex flex-col h-screen bg-base-200 relative")], [
+    html.button(
+      [attribute.class("btn btn-primary"), event.on_click(UserClickedButton)],
+      [
+        html.text("Click me"),
+      ],
+    ),
+    context_component.element(),
   ])
 }
